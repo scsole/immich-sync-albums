@@ -89,11 +89,15 @@ def main():
                 "mapped_asset_ids": matched_asset_ids
             })
 
+        # Get existing albums on server 2
+        albums2 = get_albums(SERVER2_URL, headers2)
+        albums2_lookup = {album["albumName"]: album for album in albums2}
+
     except Exception as e:
         print(f"❌ Failed to fetch data: {e}")
         return
 
-    print(f"Recreating {len(album_definitions)} albums on Server 2...")
+    print(f"Recreating or updating {len(album_definitions)} albums on Server 2...")
 
     for album in tqdm(album_definitions, desc="Albums"):
         album_name = album.get("albumName", "Unnamed Album")
@@ -103,8 +107,12 @@ def main():
             continue
 
         try:
-            # Add album with matched assets
-            album_id = create_album(SERVER2_URL, headers2, album_name)
+            # Add or update album with matched assets
+            existing_album = albums2_lookup.get(album_name)
+            if existing_album:
+                album_id = existing_album["id"]
+            else:
+                album_id = create_album(SERVER2_URL, headers2, album_name)
             add_to_album(SERVER2_URL, headers2, album_id, mapped_asset_ids)
 
         except Exception as e:
