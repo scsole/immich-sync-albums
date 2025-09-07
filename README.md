@@ -10,7 +10,9 @@ This simple Python script will recreate and populate all albums in SERVER 1 and 
 # ✅ Requirements
 Python 3.x
 
-requests package (pip install requests)
+- requests package (`pip install requests`)
+- tqdm package (`pip install tqdm`)
+- dotenv package (`pip install dotenv`)
 
 Immich tokens for both servers (username/password or API key)
 
@@ -33,17 +35,17 @@ UPDATED FOR NEW IMMICH API PERMISSIONS - API key must have permission to:
 
 # 🎞️ Usage:
 
-Download the script.
+1. Download or clone this repository
+2. Copy `.env.example` to `.env`
+3. Enter your server details in `.env`
+4. Run the script
 
-Edit the script and add your values for the servers and API keys.
+TLDR
+
+```bash
+git clone repo_url
+cd immich-sync-albums
+cp .env.example .env
+vim .env
+python albums.py
 ```
-Config
-SERVER1_URL = "http://server1.url/api"
-
-SERVER2_URL = "http://server2.url/api"
-
-API_KEY_1 = "your_server_1_api_key_here"
-
-API_KEY_2 = "your_server_2_api_key_here"
-```
-Run the script.
