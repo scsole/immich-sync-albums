@@ -1,11 +1,7 @@
 import requests
 from tqdm import tqdm
-
-# === CONFIG ===
-SERVER1_URL = "http://server1.url/api"
-SERVER2_URL = "http://server2.url/api"
-API_KEY_1 = "your_api_key_for_server1"
-API_KEY_2 = "your_api_key_for_server2"
+from dotenv import load_dotenv
+import os
 
 # === HELPERS ===
 def get_headers(api_key):
@@ -37,6 +33,22 @@ def add_to_album(server_url, headers, album_id, asset_ids):
 
 # === MAIN ===
 def main():
+    # Load config from environment
+    load_dotenv()
+    missing_vars = []
+    for var in ["SERVER1_URL", "SERVER2_URL", "API_KEY_1", "API_KEY_2"]:
+        if not os.getenv(var):
+            missing_vars.append(var)
+    if missing_vars:
+        print(f"❌ Missing configuration: {', '.join(missing_vars)}")
+        print("Please ensure all variables are set and try again.")
+        return
+
+    SERVER1_URL = os.getenv("SERVER1_URL")
+    SERVER2_URL = os.getenv("SERVER2_URL")
+    API_KEY_1 = os.getenv("API_KEY_1")
+    API_KEY_2 = os.getenv("API_KEY_2")
+
     headers1 = get_headers(API_KEY_1)
     headers2 = get_headers(API_KEY_2)
 
