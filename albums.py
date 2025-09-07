@@ -11,7 +11,7 @@ def get_headers(api_key):
     }
 
 def get_albums(server_url, headers):
-    r = requests.get(f"{server_url}/album", headers=headers)
+    r = requests.get(f"{server_url}/albums", headers=headers)
     r.raise_for_status()
     return r.json()
 
@@ -21,14 +21,14 @@ def get_assets(server_url, headers):
     return r.json()
 
 def create_album(server_url, headers, album_name):
-    r = requests.post(f"{server_url}/album", headers=headers, json={"albumName": album_name})
+    r = requests.post(f"{server_url}/albums", headers=headers, json={"albumName": album_name})
     r.raise_for_status()
     return r.json()["id"]
 
 def add_to_album(server_url, headers, album_id, asset_ids):
     if not asset_ids:
         return
-    r = requests.put(f"{server_url}/album/{album_id}/assets", headers=headers, json={"ids": asset_ids})
+    r = requests.put(f"{server_url}/albums/{album_id}/assets", headers=headers, json={"ids": asset_ids})
     r.raise_for_status()
 
 # === MAIN ===
