@@ -15,6 +15,16 @@ def get_albums(server_url, headers):
     r.raise_for_status()
     return r.json()
 
+def get_album_assets(server_url, headers, album_id):
+    r = requests.get(f"{server_url}/albums/{album_id}", headers=headers)
+    r.raise_for_status()
+    return r.json()
+
+def check_bulk_upload(server_url, headers, assets):
+    r = requests.post(f"{server_url}/assets/bulk-upload-check", headers=headers, json={"assets": assets})
+    r.raise_for_status()
+    return r.json()
+
 def get_assets(server_url, headers):
     r = requests.get(f"{server_url}/assets", headers=headers)
     r.raise_for_status()
@@ -54,41 +64,48 @@ def main():
 
     print("Fetching albums and assets...")
     try:
+        # Get albums and their assets
         albums1 = get_albums(SERVER1_URL, headers1)
-        assets1 = get_assets(SERVER1_URL, headers1)
-        assets2 = get_assets(SERVER2_URL, headers2)
+        album_definitions = []
+
+        # Map assets between servers by checksum
+        for album in tqdm(albums1):
+            album_assets = get_album_assets(SERVER1_URL, headers1, album["id"])
+            assets_info = [
+                {"id": asset["id"], "checksum": asset["checksum"]}
+                for asset in album_assets["assets"]
+            ]
+
+            matched_asset_ids = []
+            response = check_bulk_upload(SERVER2_URL, headers2, assets_info)
+            for result in response.get("results", []):
+                if result.get("action") == "reject" and "assetId" in result:
+                    matched_asset_ids.append(result["assetId"])
+
+            album_definitions.append({
+                "id": album["id"],
+                "albumName": album["albumName"],
+                "assets": assets_info,
+                "mapped_asset_ids": matched_asset_ids
+            })
+
     except Exception as e:
         print(f"❌ Failed to fetch data: {e}")
         return
 
-    # Build checksum -> assetId maps
-    assets1_map = {a["id"]: a["checksum"] for a in assets1}
-    assets2_checksum_map = {a["checksum"]: a["id"] for a in assets2}
+    print(f"Recreating {len(album_definitions)} albums on Server 2...")
 
-    print(f"Recreating {len(albums1)} albums on Server 2...")
-
-    for album in tqdm(albums1, desc="Albums"):
+    for album in tqdm(album_definitions, desc="Albums"):
         album_name = album.get("albumName", "Unnamed Album")
-        asset_ids_server1 = album.get("assetIds", [])
+        mapped_asset_ids = album.get("mapped_asset_ids", [])
+        if not mapped_asset_ids:
+            print(f"⚠️  Skipping album '{album_name}' — no matching assets found.")
+            continue
 
         try:
-            # Map checksums from server 1 to asset IDs on server 2
-            matching_asset_ids = []
-            for aid in asset_ids_server1:
-                checksum = assets1_map.get(aid)
-                if not checksum:
-                    continue
-                sid2 = assets2_checksum_map.get(checksum)
-                if sid2:
-                    matching_asset_ids.append(sid2)
-
-            if not matching_asset_ids:
-                print(f"⚠️  Skipping album '{album_name}' — no matching assets found.")
-                continue
-
-            # Create album and add assets
-            new_album_id = create_album(SERVER2_URL, headers2, album_name)
-            add_to_album(SERVER2_URL, headers2, new_album_id, matching_asset_ids)
+            # Add album with matched assets
+            album_id = create_album(SERVER2_URL, headers2, album_name)
+            add_to_album(SERVER2_URL, headers2, album_id, mapped_asset_ids)
 
         except Exception as e:
             print(f"❌ Failed to process album '{album_name}': {e}")
